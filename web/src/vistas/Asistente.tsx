@@ -16,6 +16,7 @@ import { Importe } from "../componentes/Importe";
 import { nombreFactura } from "../componentes/Insignias";
 import { Vista } from "../componentes/Vista";
 import { clavesUnicas } from "../utilidades/claves";
+import { analizarRespuesta, type Renglon, type Trozo } from "../utilidades/textoRespuesta";
 
 type Turno =
   | { clave: string; tipo: "usuario"; texto: string }
@@ -29,45 +30,68 @@ const SUGERENCIAS = [
   "Propón los pagos de esta semana con presupuesto de 300 mil",
 ];
 
-const MARCA_CITA = /\[F:(\d+)\]/g;
+type Abrir = (id: number) => void;
 
-/** Sustituye cada marca [F:123] del texto por un botón que abre ese fragmento. */
-function TextoConCitas({
-  texto,
+/** Una marca [F:123] se vuelve un botón que abre ese fragmento; sin cita conocida, queda como texto. */
+function TrozoRespuesta({ trozo, citas, abrir }: { trozo: Trozo; citas: Cita[]; abrir: Abrir }) {
+  let contenido: ReactNode;
+  if (trozo.tipo === "texto") {
+    contenido = trozo.texto;
+  } else {
+    const indice = citas.findIndex((c) => c.fragmento_id === trozo.fragmentoId);
+    const cita = citas[indice];
+    contenido = cita ? (
+      <button
+        type="button"
+        className="cita"
+        onClick={() => abrir(trozo.fragmentoId)}
+        aria-label={`Fuente ${indice + 1}: ${cita.documento}, página ${cita.pagina}`}
+      >
+        {indice + 1}
+      </button>
+    ) : (
+      trozo.marca
+    );
+  }
+  return trozo.negrita ? <strong>{contenido}</strong> : contenido;
+}
+
+function RenglonRespuesta({
+  renglon,
   citas,
   abrir,
 }: {
-  texto: string;
+  renglon: Renglon;
   citas: Cita[];
-  abrir: (id: number) => void;
+  abrir: Abrir;
 }) {
-  const partes: ReactNode[] = [];
-  let ultimo = 0;
-  for (const m of texto.matchAll(MARCA_CITA)) {
-    const inicio = m.index ?? 0;
-    partes.push(<Fragment key={`texto-${ultimo}`}>{texto.slice(ultimo, inicio)}</Fragment>);
-    const fragmentoId = Number(m[1]);
-    const indice = citas.findIndex((c) => c.fragmento_id === fragmentoId);
-    const cita = citas[indice];
-    if (cita) {
-      partes.push(
-        <button
-          key={`cita-${inicio}`}
-          type="button"
-          className="cita"
-          onClick={() => abrir(fragmentoId)}
-          aria-label={`Fuente ${indice + 1}: ${cita.documento}, página ${cita.pagina}`}
-        >
-          {indice + 1}
-        </button>,
-      );
-    } else {
-      partes.push(<Fragment key={`marca-${inicio}`}>{m[0]}</Fragment>);
-    }
-    ultimo = inicio + m[0].length;
-  }
-  partes.push(<Fragment key={`texto-${ultimo}`}>{texto.slice(ultimo)}</Fragment>);
-  return <p>{partes}</p>;
+  return renglon.trozos.map((t) => (
+    <TrozoRespuesta key={t.clave} trozo={t} citas={citas} abrir={abrir} />
+  ));
+}
+
+/** Dibuja párrafos, viñetas y negritas del texto del modelo solo con elementos React. */
+function TextoRespuesta({ texto, citas, abrir }: { texto: string; citas: Cita[]; abrir: Abrir }) {
+  return analizarRespuesta(texto).map((b) =>
+    b.tipo === "lista" ? (
+      <ul key={b.clave} className="lista-respuesta">
+        {b.renglones.map((r) => (
+          <li key={r.clave}>
+            <RenglonRespuesta renglon={r} citas={citas} abrir={abrir} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p key={b.clave}>
+        {b.renglones.map((r, i) => (
+          <Fragment key={r.clave}>
+            {i > 0 ? <br /> : null}
+            <RenglonRespuesta renglon={r} citas={citas} abrir={abrir} />
+          </Fragment>
+        ))}
+      </p>
+    ),
+  );
 }
 
 function ComoLoCalcule({ m }: { m: MensajeChat }) {
@@ -125,7 +149,9 @@ function ComoLoCalcule({ m }: { m: MensajeChat }) {
 function RespuestaAsistente({ m, abrir }: { m: MensajeChat; abrir: (id: number) => void }) {
   return (
     <div className="turno-asistente">
-      <TextoConCitas texto={m.texto} citas={m.citas} abrir={abrir} />
+      <div className="texto-respuesta">
+        <TextoRespuesta texto={m.texto} citas={m.citas} abrir={abrir} />
+      </div>
       {m.advertencias.map((a) => (
         <div key={a.codigo} className="mensaje mensaje-alerta">
           <p>{a.mensaje}</p>

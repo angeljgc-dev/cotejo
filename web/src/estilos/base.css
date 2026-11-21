@@ -944,6 +944,21 @@ textarea {
   max-width: 48rem;
 }
 
+.texto-respuesta {
+  display: grid;
+  gap: var(--e-2);
+}
+
+/* La respuesta vive dentro de la lista de la conversación; sin esto el navegador usa círculos huecos. */
+.lista-respuesta {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.25rem;
+  max-width: 72ch;
+  display: grid;
+  gap: var(--e-1);
+}
+
 .cita {
   display: inline;
   padding: 0 0.3em;

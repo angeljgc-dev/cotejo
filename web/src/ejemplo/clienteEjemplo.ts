@@ -352,7 +352,7 @@ export function crearClienteEjemplo(opciones: OpcionesEjemplo = {}): ClienteApi 
       return {
         ...base,
         texto:
-          "El contrato con Aceros del Norte fija 30 días naturales para pagar [F:41]. Si un saldo pasa de 15 días vencido, se cobra una pena de 1.5% mensual, con tope de 10% del total [F:43]. Pagar en los primeros 10 días da 2% de descuento sobre el subtotal [F:42].",
+          "Esto fija el contrato con Aceros del Norte:\n\n- **Plazo:** 30 días naturales para pagar [F:41].\n- **Pena por atraso:** si un saldo pasa de 15 días vencido, se cobra 1.5% mensual, con tope de 10% del total [F:43].\n- **Descuento por pronto pago:** 2% sobre el subtotal si pagas en los primeros 10 días [F:42].",
         herramientas: [
           {
             nombre: "buscar_documentos",

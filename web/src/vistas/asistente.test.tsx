@@ -123,3 +123,63 @@ describe("cuota diaria (D10)", () => {
     );
   });
 });
+
+describe("formato de la respuesta", () => {
+  /** Deja la respuesta guionada tal cual y solo cambia su texto, para conservar las citas. */
+  function conTexto(texto: string) {
+    return (c: ClienteApi): ClienteApi => ({
+      ...c,
+      enviarMensaje: async (conversacionId, pregunta) => ({
+        ...(await c.enviarMensaje(conversacionId, pregunta)),
+        texto,
+      }),
+    });
+  }
+
+  it("dibuja negritas, viñetas y párrafos sin asteriscos y con las citas funcionando", async () => {
+    const texto = [
+      "Sí, hay descuento por pronto pago. Según el contrato [F:43]:",
+      "",
+      "- **Descuento:** 2% sobre el subtotal",
+      "- **Plazo:** dentro de 10 días naturales",
+      "",
+      "El plazo ordinario de pago es 30 días.",
+    ].join("\n");
+    const { usuario, container } = montar("/asistente", {}, conTexto(texto));
+    await preguntar(usuario, "¿Qué dice el contrato sobre descuentos?");
+    const cita = await screen.findByRole("button", {
+      name: "Fuente 2: Contrato de suministro Aceros del Norte.pdf, página 3",
+    });
+    const turno = container.querySelector(".turno-asistente");
+    if (!(turno instanceof HTMLElement)) throw new Error("No se dibujó la respuesta");
+    expect(turno.textContent).not.toContain("**");
+    expect(within(turno).getByText("Descuento:").tagName).toBe("STRONG");
+    expect(within(turno).getByText("Plazo:").tagName).toBe("STRONG");
+    const listas = turno.querySelectorAll("ul");
+    expect(listas).toHaveLength(1);
+    const [lista] = listas;
+    if (!lista) throw new Error("No se dibujó la lista");
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(turno).getByText("El plazo ordinario de pago es 30 días.")).toBeInTheDocument();
+
+    await usuario.click(cita);
+    const panel = await screen.findByRole("complementary", {
+      name: "Contrato de suministro Aceros del Norte.pdf",
+    });
+    expect(within(panel).getByText(/pena convencional/)).toBeInTheDocument();
+  });
+
+  it("el HTML que venga en el texto se muestra como texto y no se interpreta", async () => {
+    const texto = '<img src=x onerror="alert(1)"> **hola** <a href="https://malo.example">clic</a>';
+    const { usuario, container } = montar("/asistente", {}, conTexto(texto));
+    await preguntar(usuario, "¿Qué dice el contrato sobre descuentos?");
+    await screen.findByText("hola");
+    const turno = container.querySelector(".turno-asistente");
+    if (!(turno instanceof HTMLElement)) throw new Error("No se dibujó la respuesta");
+    expect(turno.querySelectorAll("img")).toHaveLength(0);
+    expect(turno.querySelectorAll('a[href*="malo.example"]')).toHaveLength(0);
+    expect(turno.textContent).toContain('<img src=x onerror="alert(1)">');
+    expect(turno.textContent).toContain('<a href="https://malo.example">clic</a>');
+    expect(within(turno).getByText("hola").tagName).toBe("STRONG");
+  });
+});
