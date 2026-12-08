@@ -1,5 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { formatearImporte, normalizarImporteCapturado, proporcionMilesimas } from "./importes";
+import {
+  formatearImporte,
+  normalizarImporteCapturado,
+  proporcionMilesimas,
+  recortarCeros,
+  restarImportes,
+  sumarImportes,
+} from "./importes";
+
+describe("recortarCeros", () => {
+  it("quita los ceros sobrantes después de dos decimales sin redondear", () => {
+    expect(recortarCeros("184500.000000")).toBe("184500.00");
+    expect(recortarCeros("1.250000")).toBe("1.25");
+    expect(recortarCeros("0.123456")).toBe("0.123456");
+    expect(recortarCeros("12.345600")).toBe("12.3456");
+    expect(recortarCeros("1.000000")).toBe("1.00");
+  });
+
+  it("completa a dos decimales y conserva el signo", () => {
+    expect(recortarCeros("15")).toBe("15.00");
+    expect(recortarCeros("-3.100")).toBe("-3.10");
+    expect(recortarCeros("-0.000")).toBe("0.00");
+    expect(recortarCeros("007.50")).toBe("7.50");
+  });
+
+  it("deja intacto un texto que no es decimal", () => {
+    expect(recortarCeros("abc")).toBe("abc");
+    expect(recortarCeros("")).toBe("");
+  });
+
+  it("al mostrarlo como importe queda con dos decimales", () => {
+    expect(formatearImporte(recortarCeros("184500.000000"))).toBe("$184,500.00");
+  });
+});
+
+describe("sumarImportes y restarImportes", () => {
+  it("suma textos decimales con escalas distintas de forma exacta", () => {
+    expect(sumarImportes(["136880.00", "104848.00", "296612.00", "0.00"])).toBe("538340.00");
+    expect(sumarImportes(["1.10", "2.205", "-0.5"])).toBe("2.805");
+    expect(sumarImportes(["0.10", "0.20"])).toBe("0.30");
+    expect(sumarImportes([])).toBe("0.00");
+  });
+
+  it("no pierde precisión con cifras grandes", () => {
+    expect(sumarImportes(["90071992547409931.37", "0.01"])).toBe("90071992547409931.38");
+  });
+
+  it("resta y conserva el signo negativo", () => {
+    expect(restarImportes("300000.00", "283750.80")).toBe("16249.20");
+    expect(restarImportes("10.00", "15.50")).toBe("-5.50");
+    expect(restarImportes("0.30", "0.10")).toBe("0.20");
+  });
+
+  it("devuelve null si algún texto no es decimal", () => {
+    expect(sumarImportes(["1.00", "x"])).toBeNull();
+    expect(restarImportes("1e5", "1.00")).toBeNull();
+    expect(restarImportes("5.00", "--3")).toBeNull();
+  });
+});
 
 describe("formatearImporte", () => {
   it("agrupa miles con coma y conserva dos decimales", () => {

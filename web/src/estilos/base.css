@@ -101,26 +101,30 @@ textarea {
   min-height: 100vh;
   display: grid;
   grid-template-columns: 1fr;
+  /* El alto sobrante va al contenido; sin esto, en teléfono se estiraban la cinta y la cabecera. */
+  grid-template-rows: auto auto 1fr;
 }
 
+/* Cinta de demo: una sola línea en escritorio, ámbar suave para que avise sin competir con el
+   contenido. El estado del reinicio vive aquí también, pero no ocupa lugar mientras está vacío. */
 .aviso-demo {
   grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--e-2) var(--e-4);
-  padding: var(--e-2) var(--e-4);
-  background: var(--tinta);
-  color: #ffffff;
-  font-size: var(--t-2);
+  min-height: var(--alto-cinta-demo);
+  padding: 2px var(--e-4);
+  background: var(--ambar-fondo);
+  border-bottom: 1px solid var(--ambar-borde);
+  color: var(--ambar);
+  font-size: var(--t-1);
+  line-height: 1.35;
 }
 
 .aviso-demo p {
-  flex: 1 1 20rem;
-}
-
-.aviso-demo :focus-visible {
-  outline-color: #ffffff;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 
 .lateral {
@@ -410,6 +414,7 @@ textarea {
   background: var(--superficie);
   border: 1px solid var(--linea);
   border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-panel);
 }
 
 .acciones {
@@ -419,12 +424,14 @@ textarea {
   align-items: center;
 }
 
-/* Paneles: superficies blancas con borde fino, sin sombra. */
+/* Paneles: superficies blancas con borde fino y una sombra apenas perceptible, como hojas sobre
+   el escritorio. */
 
 .panel {
   background: var(--superficie);
   border: 1px solid var(--linea);
   border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-panel);
   padding: var(--e-4);
   display: grid;
   gap: var(--e-3);
@@ -481,15 +488,20 @@ textarea {
   padding-bottom: var(--e-2);
 }
 
+/* Filas de unos 44 px: 21 px de renglón más 11 px arriba y abajo y el filete. */
 .tabla th,
 .tabla td {
-  padding: var(--e-2) var(--e-3);
+  padding: 0.6875rem var(--e-3);
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--linea);
 }
 
 .tabla thead th {
+  padding-top: var(--e-2);
+  padding-bottom: var(--e-2);
+  background: var(--papel);
+  font-size: var(--t-1);
   font-weight: 600;
   color: var(--tinta-suave);
   border-bottom: 1px solid var(--linea-fuerte);
@@ -498,10 +510,33 @@ textarea {
 
 .tabla .num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .tabla tbody tr:hover {
-  background: #f7f9f8;
+  background: var(--superficie-hundida);
+}
+
+/* Filas que piden una decisión: filete izquierdo de 3 px en el color de su nivel. */
+.tabla tr[data-nivel="alerta"] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--ambar-borde);
+}
+
+.tabla tr[data-nivel="bloqueante"] > td:first-child {
+  box-shadow: inset 3px 0 0 var(--bermellon);
+}
+
+.codigo-moneda {
+  font-size: var(--t-1);
+  color: var(--tinta-suave);
+  font-weight: 500;
+}
+
+.estado-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-2);
+  align-items: center;
 }
 
 .tabla tfoot td,
@@ -530,6 +565,28 @@ textarea {
   .tabla-apilable tr {
     padding: var(--e-3) 0;
     border-bottom: 1px solid var(--linea);
+  }
+
+  .tabla-apilable caption {
+    display: block;
+    text-align: left;
+  }
+
+  .tabla-apilable tr[data-nivel="alerta"],
+  .tabla-apilable tr[data-nivel="bloqueante"] {
+    padding-left: var(--e-3);
+  }
+
+  .tabla-apilable tr[data-nivel="alerta"] {
+    box-shadow: inset 3px 0 0 var(--ambar-borde);
+  }
+
+  .tabla-apilable tr[data-nivel="bloqueante"] {
+    box-shadow: inset 3px 0 0 var(--bermellon);
+  }
+
+  .tabla-apilable tr[data-nivel] > td:first-child {
+    box-shadow: none;
   }
 
   /* La etiqueta va en posición absoluta para que celdas con varios elementos fluyan juntas. */
@@ -569,7 +626,7 @@ textarea {
   align-items: center;
   gap: 0.35em;
   padding: 1px var(--e-2);
-  border-radius: 999px;
+  border-radius: var(--radio-insignia);
   font-size: var(--t-1);
   font-weight: 560;
   white-space: nowrap;
@@ -596,6 +653,12 @@ textarea {
   background: var(--bermellon-fondo);
   color: var(--bermellon);
   border-color: var(--bermellon);
+}
+
+/* La neutral lleva fondo blanco y filete para no perderse en una fila con hover. */
+.insignia-neutral {
+  background: var(--superficie);
+  border-color: var(--linea);
 }
 
 .insignia-bloqueante::before {
@@ -718,19 +781,209 @@ textarea {
 
 /* Tablero */
 
-.tablero-cabeza {
+/* Requiere atención: cada tarjeta es un renglón que se puede presionar, con el filete del color
+   de la decisión que pide. Sin pendientes, la tarjeta se queda en calma y no es enlace. */
+.atencion {
   display: grid;
-  gap: var(--e-5);
+  gap: var(--e-3);
 }
 
-@media (min-width: 60rem) {
-  .tablero-cabeza {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    align-items: start;
+.tarjetas-atencion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e-3);
+}
+
+@media (min-width: 48rem) {
+  .tarjetas-atencion {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+.tarjetas-atencion > li {
+  display: grid;
+}
+
+.tarjeta-atencion {
+  display: grid;
+  align-content: start;
+  gap: var(--e-1);
+  padding: var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-panel);
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+a.tarjeta-atencion:hover {
+  color: var(--tinta);
+  box-shadow: var(--sombra-elevada);
+  border-color: var(--linea-fuerte);
+}
+
+.tarjeta-atencion[data-tono="ambar"] {
+  box-shadow:
+    inset 3px 0 0 var(--ambar-borde),
+    var(--sombra-panel);
+}
+
+.tarjeta-atencion[data-tono="bermellon"] {
+  box-shadow:
+    inset 3px 0 0 var(--bermellon),
+    var(--sombra-panel);
+}
+
+.tarjeta-atencion[data-tono="jade"] {
+  box-shadow:
+    inset 3px 0 0 var(--jade),
+    var(--sombra-panel);
+}
+
+a.tarjeta-atencion[data-tono="ambar"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--ambar-borde),
+    var(--sombra-elevada);
+}
+
+a.tarjeta-atencion[data-tono="bermellon"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--bermellon),
+    var(--sombra-elevada);
+}
+
+a.tarjeta-atencion[data-tono="jade"]:hover {
+  box-shadow:
+    inset 3px 0 0 var(--jade),
+    var(--sombra-elevada);
+}
+
+.tarjeta-atencion[data-tono="calma"] {
+  background: transparent;
+  box-shadow: none;
+  border-style: dashed;
+  color: var(--tinta-suave);
+}
+
+.tarjeta-titulo {
+  font-size: var(--t-3);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjeta-cifra {
+  font-size: var(--t-5);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  margin-right: 0.1em;
+}
+
+.tarjeta-detalle {
+  font-size: var(--t-2);
+  color: var(--tinta-suave);
+}
+
+.tarjeta-verbo {
+  margin-top: var(--e-2);
+  font-size: var(--t-2);
+  font-weight: 600;
+  color: var(--jade);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+a.tarjeta-atencion:hover .tarjeta-verbo {
+  color: var(--jade-hover);
+}
+
+.tarjeta-flecha {
+  display: inline-block;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a.tarjeta-atencion {
+    transition:
+      box-shadow 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+
+  .tarjeta-flecha {
+    transition: transform 120ms ease-out;
+  }
+
+  a.tarjeta-atencion:hover .tarjeta-flecha {
+    transform: translateX(3px);
+  }
+}
+
+/* Pestañas de facturas: filtros rápidos con su conteo, encima de la tabla. */
+.pestanas {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1);
+  border-bottom: 1px solid var(--linea);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: 2.75rem;
+  padding: 0 var(--e-3);
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--tinta-suave);
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.pestana:hover {
+  color: var(--tinta);
+}
+
+.pestana[aria-pressed="true"] {
+  color: var(--tinta);
+  border-bottom-color: var(--jade);
+  font-weight: 620;
+}
+
+.pestana-conteo {
+  min-width: 1.75em;
+  padding: 0 0.45em;
+  border-radius: var(--radio-insignia);
+  background: var(--superficie-hundida);
+  color: var(--tinta);
+  font-size: var(--t-1);
+  font-weight: 600;
+  text-align: center;
+}
+
+.pestana-conteo:empty {
+  visibility: hidden;
+}
+
+.pestana[data-pestana="alertas"] .pestana-conteo:not(:empty) {
+  background: var(--ambar-fondo);
+  color: var(--ambar);
+}
+
+.pestana[data-pestana="bloqueadas"] .pestana-conteo:not(:empty) {
+  background: var(--bermellon-fondo);
+  color: var(--bermellon);
+}
+
 .cifras {
+  margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   border-top: 1px solid var(--linea);
@@ -880,10 +1133,23 @@ textarea {
 .zona-carga {
   display: grid;
   gap: var(--e-3);
-  padding: var(--e-5);
+  padding: var(--e-4);
+  min-width: 0;
   border: 2px dashed var(--linea-fuerte);
   border-radius: var(--radio-panel);
   background: var(--superficie);
+}
+
+@media (min-width: 40rem) {
+  .zona-carga {
+    padding: var(--e-5);
+  }
+}
+
+/* El control nativo de archivos no se encoge solo; sin esto desborda a 390 px. */
+.zona-carga input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .zona-carga[data-arrastrando="true"] {
@@ -998,6 +1264,35 @@ textarea {
   padding-left: 1.25rem;
   display: grid;
   gap: var(--e-2);
+}
+
+.herramienta-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--e-2);
+}
+
+/* El nombre técnico se muestra por transparencia, en segundo plano. */
+.herramienta-tecnica {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.75rem;
+  color: var(--tinta-suave);
+}
+
+/* Cifra de dinero dentro de la respuesta: más peso y un fondo hundido, sin color de alerta. */
+.cifra-clave {
+  padding: 0 0.25em;
+  border-radius: 3px;
+  background: var(--superficie-hundida);
+  color: var(--tinta);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.calculo .tabla {
+  margin-top: var(--e-2);
 }
 
 .fragmento {
@@ -1121,16 +1416,29 @@ textarea {
   max-width: 7rem;
 }
 
-/* Botón sobre la franja oscura del aviso de demo; va al final para ganar a .boton. */
+/* Botón dentro de la cinta ámbar del aviso de demo; va al final para ganar a .boton. */
 .aviso-demo .boton {
+  flex: none;
   background: transparent;
-  color: #ffffff;
-  border-color: #ffffff;
-  min-height: 2.25rem;
+  color: var(--ambar);
+  border-color: var(--ambar-borde);
+  min-height: 1.75rem;
+  padding: 0 var(--e-3);
+  font-size: var(--t-1);
 }
 
 .aviso-demo .boton:hover {
-  background: #2c3a46;
+  background: var(--superficie);
+  color: var(--ambar);
+}
+
+/* Vacío no ocupa lugar, pero sigue en el árbol de accesibilidad para anunciar el reinicio. */
+.aviso-demo .aviso-estado:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 
 .sin-corte {
@@ -1159,4 +1467,216 @@ textarea {
 .entrar header {
   display: grid;
   gap: var(--e-3);
+}
+
+/* Detalle de propuesta */
+
+.cifras-propuesta {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.lista-excluidas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.excluida {
+  display: grid;
+  gap: 2px;
+  padding: var(--e-3) 0 var(--e-3) var(--e-3);
+  border-bottom: 1px solid var(--linea);
+  box-shadow: inset 3px 0 0 var(--ambar-borde);
+}
+
+.excluida:last-child {
+  border-bottom: 0;
+}
+
+.excluida-motivo {
+  color: var(--tinta-suave);
+  font-size: var(--t-2);
+}
+
+/* Barra de decisión: queda fija abajo mientras se revisa la propuesta y se asienta al final del
+   contenido. Mientras se escribe el motivo de un rechazo deja de ser fija para no tapar el campo. */
+.barra-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3) var(--e-5);
+  padding: var(--e-3) var(--e-4);
+  background: var(--superficie);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio-panel);
+  box-shadow: var(--sombra-elevada);
+  min-width: 0;
+}
+
+.barra-decision[data-fija="true"] {
+  position: sticky;
+  bottom: var(--e-3);
+  z-index: 2;
+  box-shadow: var(--sombra-barra);
+}
+
+.barra-decision[data-fija="false"] {
+  display: grid;
+}
+
+.barra-decision-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+
+.barra-decision h2 {
+  font-size: var(--t-3);
+}
+
+.barra-decision-ayuda {
+  font-size: var(--t-1);
+}
+
+@media (max-width: 39.99rem) {
+  .barra-decision {
+    padding: var(--e-3);
+  }
+
+  .barra-decision .acciones,
+  .barra-decision .acciones .boton {
+    width: 100%;
+  }
+
+  .barra-decision[data-fija="true"] .barra-decision-ayuda {
+    display: none;
+  }
+}
+
+/* Tablero */
+
+/* Franja de cifras clave: un renglón de libro mayor con columnas separadas por filetes. El adeudo
+   total manda; las otras tres cifras responden qué urge. */
+.franja {
+  padding: 0;
+}
+
+.franja-cifras {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.franja-principal,
+.franja-cifras > div:last-child {
+  grid-column: 1 / -1;
+}
+
+.franja-cifras > div {
+  display: grid;
+  align-content: start;
+  gap: var(--e-1);
+  padding: var(--e-4);
+  border-bottom: 1px solid var(--linea);
+  min-width: 0;
+}
+
+.franja-cifras > div:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 39.99rem) {
+  .franja-cifras > div:nth-child(2) {
+    border-right: 1px solid var(--linea);
+  }
+}
+
+.franja-cifras dt {
+  font-size: var(--t-2);
+  color: var(--tinta-suave);
+}
+
+.franja-cifras dd {
+  margin: 0;
+  font-size: var(--t-4);
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.franja-cifras dd small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-1);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tinta-suave);
+}
+
+.franja-cifras [data-tono="bermellon"] dd {
+  color: var(--bermellon);
+}
+
+.franja-cifras [data-tono="bermellon"] dd small {
+  color: var(--tinta-suave);
+}
+
+.franja-principal .cifra-grande {
+  display: block;
+}
+
+.franja-monedas {
+  list-style: none;
+  margin: var(--e-2) 0 0;
+  padding: 0;
+  font-size: var(--t-1);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--tinta-suave);
+  display: grid;
+  gap: 2px;
+}
+
+@media (min-width: 40rem) {
+  .franja-cifras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .franja-principal {
+    grid-column: 1 / -1;
+  }
+
+  .franja-cifras > div:last-child {
+    grid-column: auto;
+  }
+
+  .franja-cifras > div {
+    padding: var(--e-5);
+    border-bottom: 0;
+  }
+
+  .franja-cifras > div:not(.franja-principal) {
+    border-top: 1px solid var(--linea);
+  }
+
+  .franja-cifras > div:not(.franja-principal) + div {
+    border-left: 1px solid var(--linea);
+  }
+}
+
+@media (min-width: 72rem) {
+  .franja-cifras {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .franja-principal {
+    grid-column: auto;
+  }
+
+  .franja-cifras > div:not(.franja-principal) {
+    border-top: 0;
+    border-left: 1px solid var(--linea);
+  }
 }

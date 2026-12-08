@@ -1,7 +1,8 @@
 import type { Importe } from "../api/tipos";
 
-// Los importes llegan como texto decimal exacto. Aquí solo se reordenan dígitos: ninguna función
-// convierte dinero a número de punto flotante ni suma importes.
+// Los importes llegan como texto decimal exacto. Ninguna función convierte dinero a número de punto
+// flotante: el formato solo reordena dígitos y la suma o resta usa enteros exactos (BigInt) sobre
+// la escala decimal más larga, así que nunca redondea.
 
 const DECIMAL = /^(-?)(\d+)(?:\.(\d+))?$/;
 const MENOS = "−";
@@ -82,4 +83,59 @@ export function normalizarImporteCapturado(entrada: string): Importe | null {
   const fraccion = (m[2] ?? "").padEnd(2, "0");
   if (/^0+$/.test(entero) && /^0+$/.test(fraccion)) return null;
   return `${entero}.${fraccion}`;
+}
+
+/**
+ * Quita los ceros sobrantes a la derecha sin bajar de dos decimales y sin redondear:
+ * "184500.000000" → "184500.00", "1.250000" → "1.25", "0.123456" se queda igual. Es solo para
+ * mostrar (el SAT manda cantidades y valores unitarios con seis decimales). Un texto que no es
+ * decimal se devuelve tal cual.
+ */
+export function recortarCeros(texto: string): string {
+  const p = partir(texto);
+  if (!p) return texto;
+  const fraccion = p.fraccion.replace(/0+$/, "").padEnd(2, "0");
+  return `${p.negativo ? "-" : ""}${p.entero}.${fraccion}`;
+}
+
+interface Escalado {
+  valor: bigint;
+  escala: number;
+}
+
+function escalar(texto: string): Escalado | null {
+  const p = partir(texto);
+  if (!p) return null;
+  const digitos = BigInt(`${p.entero}${p.fraccion}`);
+  return { valor: p.negativo ? -digitos : digitos, escala: p.fraccion.length };
+}
+
+function aTexto(valor: bigint, escala: number): string {
+  const negativo = valor < 0n;
+  const digitos = (negativo ? -valor : valor).toString().padStart(escala + 1, "0");
+  const entero = digitos.slice(0, digitos.length - escala);
+  const fraccion = digitos.slice(digitos.length - escala);
+  return `${negativo ? "-" : ""}${entero}.${fraccion}`;
+}
+
+/** Suma exacta de importes en texto; null si alguno no es decimal. La lista vacía suma "0.00". */
+export function sumarImportes(textos: Importe[]): Importe | null {
+  const escalados = textos.map(escalar);
+  if (escalados.some((e) => e === null)) return null;
+  const validos = escalados as Escalado[];
+  const escala = Math.max(2, ...validos.map((e) => e.escala));
+  const total = validos.reduce((suma, e) => suma + e.valor * 10n ** BigInt(escala - e.escala), 0n);
+  return aTexto(total, escala);
+}
+
+/** Resta exacta `a - b`; null si alguno no es decimal. */
+export function restarImportes(a: Importe, b: Importe): Importe | null {
+  const sustraendo = escalar(b);
+  const minuendo = escalar(a);
+  if (!sustraendo || !minuendo) return null;
+  const escala = Math.max(minuendo.escala, sustraendo.escala);
+  const diferencia =
+    minuendo.valor * 10n ** BigInt(escala - minuendo.escala) -
+    sustraendo.valor * 10n ** BigInt(escala - sustraendo.escala);
+  return aTexto(diferencia, escala);
 }

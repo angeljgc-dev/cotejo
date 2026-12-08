@@ -88,3 +88,29 @@ export function analizarRespuesta(texto: string): Bloque[] {
   });
   return bloques;
 }
+
+// Importes como los escribe el asistente: "$608,648.00", "$51,370.37 MXN" o "2,784.00 USD". Un
+// número sin signo de pesos ni código de moneda (porcentajes, días, folios) no es cifra de dinero.
+// Con solo el código se exigen centavos, para no confundir un año o un folio ("2026 USD"), y la
+// parte entera no puede seguir con otro dígito (miles mal agrupados como "1,2345").
+const CIFRA =
+  /[−-]?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?!\d|,\d)(?:\.\d+)?(?:\s(?:MXN|USD|EUR)\b)?|(?:[−-]|\b)(?:\d{1,3}(?:,\d{3})+|\d+)(?!\d|,\d)\.\d{2,}\s(?:MXN|USD|EUR)\b/g;
+
+export interface ParteTexto {
+  texto: string;
+  cifra: boolean;
+}
+
+/** Separa un texto en partes para resaltar los importes; unidas, las partes dan el texto original. */
+export function partirCifras(texto: string): ParteTexto[] {
+  const partes: ParteTexto[] = [];
+  let ultimo = 0;
+  for (const m of texto.matchAll(CIFRA)) {
+    const inicio = m.index ?? 0;
+    if (inicio > ultimo) partes.push({ texto: texto.slice(ultimo, inicio), cifra: false });
+    partes.push({ texto: m[0], cifra: true });
+    ultimo = inicio + m[0].length;
+  }
+  if (ultimo < texto.length) partes.push({ texto: texto.slice(ultimo), cifra: false });
+  return partes;
+}

@@ -62,6 +62,7 @@ test.describe("demo pública", () => {
     await abrirPropuestaPendiente(page);
     await expect(page.getByRole("button", { name: /Aprobar y registrar/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Rechazar propuesta" })).toBeVisible();
+    await sinScrollHorizontal(page);
   });
 
   test("el asistente muestra su cuota o explica que no está configurado", async ({ page }) => {

@@ -3,6 +3,7 @@ import type { ErrorApi } from "./cliente";
 import { useCliente } from "./contexto";
 import type {
   EstadoPropuesta,
+  FiltrosAlertas,
   FiltrosBitacora,
   FiltrosFacturas,
   NuevaPropuesta,
@@ -16,6 +17,8 @@ export const claves = {
   tablero: ["tablero"] as const,
   facturas: (f: FiltrosFacturas) => ["facturas", f] as const,
   factura: (id: number) => ["facturas", "detalle", id] as const,
+  // Bajo "facturas" para que se invalide junto con ellas al cargar, resolver o aprobar.
+  alertas: (f: FiltrosAlertas) => ["facturas", "alertas", f] as const,
   proveedores: (p: object) => ["proveedores", p] as const,
   proveedor: (id: number) => ["proveedores", "detalle", id] as const,
   documentos: (p: object) => ["documentos", p] as const,
@@ -118,6 +121,16 @@ export function useFacturas(filtros: FiltrosFacturas) {
 export function useFactura(id: number) {
   const api = useCliente();
   return useQuery({ queryKey: claves.factura(id), queryFn: () => api.factura(id) });
+}
+
+/**
+ * Alertas abiertas, para nombrar el motivo en la insignia de cada factura. El backend da hasta 100
+ * por página; si hubiera más, las facturas sin su alerta en esta página muestran solo el nivel.
+ */
+export function useAlertasAbiertas() {
+  const api = useCliente();
+  const filtros: FiltrosAlertas = { estado: "abierta", por_pagina: 100 };
+  return useQuery({ queryKey: claves.alertas(filtros), queryFn: () => api.alertas(filtros) });
 }
 
 function invalidarCuentas(qc: ReturnType<typeof useQueryClient>) {

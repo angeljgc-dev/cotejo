@@ -9,6 +9,7 @@ import { Importe, ImporteConEquivalente } from "../componentes/Importe";
 import { InsigniaPago, InsigniaSeveridad, nombreFactura } from "../componentes/Insignias";
 import { Vista } from "../componentes/Vista";
 import { formatearFecha, formatearFechaHora, textoVencimiento } from "../utilidades/fechas";
+import { recortarCeros } from "../utilidades/importes";
 
 const ORIGEN_APLICACION: Record<string, string> = {
   pago_aprobado: "Pago aprobado en Cotejo",
@@ -321,13 +322,13 @@ export function FacturaDetalle() {
                 <td data-columna="Descripción">{c.descripcion}</td>
                 <td data-columna="Clave">{`${c.clave_prod_serv} (${c.clave_unidad})`}</td>
                 <td data-columna="Cantidad" className="num">
-                  {c.cantidad}
+                  {recortarCeros(c.cantidad)}
                 </td>
                 <td data-columna="Valor unitario" className="num">
-                  <Importe valor={c.valor_unitario} moneda={f.moneda} />
+                  <Importe valor={c.valor_unitario} moneda={f.moneda} recortar />
                 </td>
                 <td data-columna="Importe" className="num">
-                  <Importe valor={c.importe} moneda={f.moneda} />
+                  <Importe valor={c.importe} moneda={f.moneda} recortar />
                 </td>
               </tr>
             ))}

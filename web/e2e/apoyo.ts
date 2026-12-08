@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 export const VISTAS = [
   { ruta: "/", titulo: "Tablero" },
   { ruta: "/facturas", titulo: "Facturas" },
+  { ruta: "/facturas/cargar", titulo: "Cargar CFDI" },
   { ruta: "/proveedores", titulo: "Proveedores" },
   { ruta: "/documentos", titulo: "Documentos" },
   { ruta: "/propuestas", titulo: "Propuestas de pago" },

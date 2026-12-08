@@ -16,7 +16,13 @@ import { Importe } from "../componentes/Importe";
 import { nombreFactura } from "../componentes/Insignias";
 import { Vista } from "../componentes/Vista";
 import { clavesUnicas } from "../utilidades/claves";
-import { analizarRespuesta, type Renglon, type Trozo } from "../utilidades/textoRespuesta";
+import { nombreHerramienta } from "../utilidades/etiquetas";
+import {
+  analizarRespuesta,
+  partirCifras,
+  type Renglon,
+  type Trozo,
+} from "../utilidades/textoRespuesta";
 
 type Turno =
   | { clave: string; tipo: "usuario"; texto: string }
@@ -32,11 +38,27 @@ const SUGERENCIAS = [
 
 type Abrir = (id: number) => void;
 
+/** Los importes de la respuesta se resaltan: son lo primero que busca quien pregunta. */
+function TextoConCifras({ texto }: { texto: string }) {
+  let posicion = 0;
+  return partirCifras(texto).map((parte) => {
+    const clave = `${posicion}`;
+    posicion += parte.texto.length;
+    return parte.cifra ? (
+      <span key={clave} className="cifra-clave">
+        {parte.texto}
+      </span>
+    ) : (
+      <Fragment key={clave}>{parte.texto}</Fragment>
+    );
+  });
+}
+
 /** Una marca [F:123] se vuelve un botón que abre ese fragmento; sin cita conocida, queda como texto. */
 function TrozoRespuesta({ trozo, citas, abrir }: { trozo: Trozo; citas: Cita[]; abrir: Abrir }) {
   let contenido: ReactNode;
   if (trozo.tipo === "texto") {
-    contenido = trozo.texto;
+    contenido = <TextoConCifras texto={trozo.texto} />;
   } else {
     const indice = citas.findIndex((c) => c.fragmento_id === trozo.fragmentoId);
     const cita = citas[indice];
@@ -104,11 +126,15 @@ function ComoLoCalcule({ m }: { m: MensajeChat }) {
           <p className="secundario">
             Las cifras salen de consultas a la base de Cotejo; el modelo no hace las cuentas.
           </p>
-          <ol>
+          <ol className="herramientas">
             {clavesUnicas(m.herramientas, (h) => h.nombre).map(([claveH, h]) => (
               <li key={claveH}>
-                <strong>{h.nombre}</strong>
-                {` (${h.duracion_ms} ms): ${h.resumen}`}
+                <span className="herramienta-cabeza">
+                  <strong>{nombreHerramienta(h.nombre)}</strong>{" "}
+                  <code className="herramienta-tecnica">{h.nombre}</code>{" "}
+                  <span className="secundario">{`${h.duracion_ms} ms`}</span>
+                </span>
+                <span className="bloque">{h.resumen}</span>
                 {h.error ? <span className="campo-error bloque">{`Error: ${h.error}`}</span> : null}
               </li>
             ))}

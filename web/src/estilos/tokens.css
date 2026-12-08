@@ -55,5 +55,15 @@
   --e-7: 3rem;
 
   --radio-control: 6px;
-  --radio-panel: 4px;
+  --radio-panel: 8px;
+  --radio-insignia: 999px;
+
+  /* Sombras en la tinta azul negra con poca opacidad: separan capas sin ensuciar el papel. Se
+     escriben en rgba para no agregar colores base (la prueba de contraste solo lee hex). */
+  --sombra-panel: 0 1px 2px rgba(23, 33, 43, 0.05), 0 1px 1px rgba(23, 33, 43, 0.03);
+  --sombra-elevada: 0 2px 4px rgba(23, 33, 43, 0.06), 0 8px 20px rgba(23, 33, 43, 0.08);
+  --sombra-barra: 0 -1px 0 rgba(23, 33, 43, 0.06), 0 -8px 24px rgba(23, 33, 43, 0.1);
+
+  --alto-fila: 2.75rem;
+  --alto-cinta-demo: 2rem;
 }

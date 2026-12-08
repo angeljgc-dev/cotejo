@@ -637,6 +637,14 @@ export function crearClienteEjemplo(opciones: OpcionesEjemplo = {}): ClienteApi 
         registrar("CARGA_CFDI", "carga", 13, resumen);
         return { carga_id: 13, archivos: resultado, resumen };
       }),
+    alertas: (f) =>
+      responder("alertas", () => {
+        let lista = [...alertas].sort((a, b) => b.id - a.id);
+        if (f.estado) lista = lista.filter((a) => a.estado === f.estado);
+        if (f.severidad) lista = lista.filter((a) => a.severidad === f.severidad);
+        if (f.factura_id) lista = lista.filter((a) => a.factura_id === f.factura_id);
+        return paginar(lista, f.pagina, f.por_pagina);
+      }),
     resolverAlerta: (id, nota) =>
       responder("resolverAlerta", () => {
         exigirRol("aprobador");

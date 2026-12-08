@@ -22,6 +22,17 @@ for (const vista of VISTAS) {
   });
 }
 
+test("el detalle de propuesta con la barra de decisión cumple WCAG 2.1 AA según axe", async ({
+  page,
+}) => {
+  await entrarComo(page, "aprobador");
+  await irA(page, "/propuestas/3");
+  await expect(page.getByRole("button", { name: /Aprobar y registrar/ })).toBeVisible();
+  await expect(page.locator(".cargando")).toHaveCount(0);
+  const resultado = await new AxeBuilder({ page }).withTags(ETIQUETAS).analyze();
+  expect(resultado.violations).toEqual([]);
+});
+
 test("el primer Tab lleva al enlace para saltar al contenido y el foco se ve", async ({ page }) => {
   await entrarComo(page, "capturista");
   await page.locator("body").focus();

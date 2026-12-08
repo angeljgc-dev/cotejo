@@ -54,6 +54,14 @@ export interface Alerta {
   nota_resolucion: string | null;
 }
 
+export interface FiltrosAlertas {
+  estado?: "abierta" | "resuelta";
+  severidad?: SeveridadAlerta;
+  factura_id?: number;
+  pagina?: number;
+  por_pagina?: number;
+}
+
 export interface Motivo {
   codigo: string;
   mensaje: string;

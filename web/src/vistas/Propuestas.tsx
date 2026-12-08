@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   useCrearPropuesta,
   useDecidirPropuesta,
+  useFactura,
   usePropuesta,
   usePropuestas,
 } from "../api/consultas";
@@ -14,7 +15,7 @@ import { InsigniaPropuesta, nombreFactura } from "../componentes/Insignias";
 import { Paginacion } from "../componentes/Paginacion";
 import { Vista } from "../componentes/Vista";
 import { formatearFecha, formatearFechaHora } from "../utilidades/fechas";
-import { normalizarImporteCapturado } from "../utilidades/importes";
+import { normalizarImporteCapturado, restarImportes } from "../utilidades/importes";
 
 const FILTROS: { valor: EstadoPropuesta | ""; texto: string }[] = [
   { valor: "", texto: "Todas" },
@@ -296,14 +297,25 @@ function Decision({ p }: { p: Propuesta }) {
   }
 
   return (
-    <section className="panel" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>Tu decisión</h2>
-      <p className="secundario">
-        {
-          "Al aprobar se registra un pago por cada factura y los saldos bajan en una sola operación. "
-        }
-        Antes se vuelve a comprobar que ninguna factura tenga una barrera nueva.
-      </p>
+    <section
+      className="barra-decision"
+      data-fija={!rechazando && !decidir.isError}
+      aria-labelledby={`${id}-titulo`}
+      aria-describedby={`${id}-ayuda`}
+    >
+      <div className="barra-decision-texto">
+        <h2 id={`${id}-titulo`}>Tu decisión</h2>
+        <p className="secundario">
+          {`${p.renglones.length === 1 ? "1 pago" : `${p.renglones.length} pagos`} por `}
+          <Importe valor={p.total_mxn} />
+        </p>
+        <p id={`${id}-ayuda`} className="secundario barra-decision-ayuda">
+          {
+            "Al aprobar se registra un pago por cada factura y los saldos bajan en una sola operación. "
+          }
+          Antes se vuelve a comprobar que ninguna factura tenga una barrera nueva.
+        </p>
+      </div>
       {!rechazando ? (
         <div className="acciones">
           <button
@@ -369,6 +381,24 @@ function Decision({ p }: { p: Propuesta }) {
   );
 }
 
+/** Una factura excluida se nombra por su folio; mientras llega, el enlace dice qué abre. */
+function FacturaExcluida({ facturaId, motivo }: { facturaId: number; motivo: string }) {
+  const factura = useFactura(facturaId);
+  return (
+    <li className="excluida">
+      <p>
+        <Link to={`/facturas/${facturaId}`}>
+          {factura.data ? nombreFactura(factura.data) : "Abrir la factura"}
+        </Link>
+        {factura.data ? (
+          <span className="secundario">{` ${factura.data.proveedor.nombre}`}</span>
+        ) : null}
+      </p>
+      <p className="excluida-motivo">{motivo}</p>
+    </li>
+  );
+}
+
 export function PropuestaDetalle() {
   const { id } = useParams();
   const consulta = usePropuesta(Number(id));
@@ -387,6 +417,7 @@ export function PropuestaDetalle() {
     );
   }
   const p = consulta.data;
+  const sobra = restarImportes(p.presupuesto_mxn, p.total_mxn);
   return (
     <Vista
       titulo={`Propuesta ${p.id}`}
@@ -416,7 +447,7 @@ export function PropuestaDetalle() {
       ) : null}
 
       <section className="panel" aria-label="Montos de la propuesta">
-        <dl className="cifras">
+        <dl className="cifras cifras-propuesta">
           <div>
             <dt>Total propuesto</dt>
             <dd>
@@ -430,13 +461,15 @@ export function PropuestaDetalle() {
             </dd>
           </div>
           <div>
+            <dt>{sobra?.startsWith("-") ? "Excede el presupuesto" : "Sobra del presupuesto"}</dt>
+            <dd>{sobra ? <Importe valor={sobra.replace(/^-/, "")} /> : "No disponible"}</dd>
+          </div>
+          <div>
             <dt>Pagar a más tardar</dt>
             <dd>{p.fecha_limite ? formatearFecha(p.fecha_limite) : "Sin fecha"}</dd>
           </div>
         </dl>
       </section>
-
-      <Decision p={p} />
 
       <section className="panel" aria-labelledby="titulo-renglones">
         <h2 id="titulo-renglones">Facturas incluidas</h2>
@@ -490,18 +523,16 @@ export function PropuestaDetalle() {
       {p.excluidas.length > 0 ? (
         <section className="panel" aria-labelledby="titulo-excluidas">
           <h2 id="titulo-excluidas">Facturas que se dejaron fuera</h2>
-          <ul className="lista-alertas">
+          <p className="secundario">Cotejo no las propone mientras tengan una barrera abierta.</p>
+          <ul className="lista-excluidas">
             {p.excluidas.map((x) => (
-              <li key={x.factura_id} className="mensaje mensaje-alerta">
-                <p>
-                  <Link to={`/facturas/${x.factura_id}`}>{`Factura ${x.factura_id}`}</Link>
-                  {`: ${x.motivo}`}
-                </p>
-              </li>
+              <FacturaExcluida key={x.factura_id} facturaId={x.factura_id} motivo={x.motivo} />
             ))}
           </ul>
         </section>
       ) : null}
+
+      <Decision p={p} />
     </Vista>
   );
 }

@@ -9,6 +9,7 @@ import type {
   EstadoPropuesta,
   FacturaDetalle,
   FacturaResumen,
+  FiltrosAlertas,
   FiltrosBitacora,
   FiltrosFacturas,
   Fragmento,
@@ -68,6 +69,7 @@ export interface ClienteApi {
   facturas(filtros: FiltrosFacturas): Promise<Pagina<FacturaResumen>>;
   factura(id: number): Promise<FacturaDetalle>;
   cargarCfdi(archivos: File[]): Promise<ResultadoCarga>;
+  alertas(filtros: FiltrosAlertas): Promise<Pagina<Alerta>>;
   resolverAlerta(id: number, nota: string): Promise<Alerta>;
 
   proveedores(params: { texto?: string } & PaginaParams): Promise<Pagina<ProveedorResumen>>;
@@ -193,6 +195,7 @@ export function crearClienteHttp(base = "/api", fetchFn: typeof fetch = fetch): 
     facturas: (filtros) => pedir("GET", `/facturas${consulta({ ...filtros })}`),
     factura: (id) => pedir("GET", `/facturas/${id}`),
     cargarCfdi: (lista) => pedir("POST", "/cargas/cfdi", archivos("archivos", lista)),
+    alertas: (filtros) => pedir("GET", `/alertas${consulta({ ...filtros })}`),
     resolverAlerta: (id, nota) => pedir("POST", `/alertas/${id}/resolver`, { nota }),
 
     proveedores: (params) => pedir("GET", `/proveedores${consulta({ ...params })}`),

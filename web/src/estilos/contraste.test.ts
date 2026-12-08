@@ -34,6 +34,11 @@ describe("tokens de color cumplen WCAG AA", () => {
     ["bermellon", "bermellon-fondo"],
     ["bermellon", "superficie"],
     ["exito", "exito-fondo"],
+    // Rediseño fase 2: filas con hover hundido, cifra clave del asistente y cinta de demo ámbar.
+    ["tinta", "superficie-hundida"],
+    ["jade", "superficie-hundida"],
+    ["bermellon", "superficie-hundida"],
+    ["ambar", "superficie"],
   ];
   it.each(texto)("texto %s sobre %s llega a 4.5:1", (frente, fondo) => {
     expect(contraste(token(frente), token(fondo))).toBeGreaterThanOrEqual(4.5);
@@ -49,6 +54,10 @@ describe("tokens de color cumplen WCAG AA", () => {
     ["edad-61-90", "superficie"],
     ["edad-mas-90", "superficie"],
     ["ambar-borde", "ambar-fondo"],
+    // Borde izquierdo de 3 px de las filas con alerta o bloqueo, y foco dentro de la cinta ámbar.
+    ["ambar-borde", "superficie"],
+    ["bermellon", "superficie-hundida"],
+    ["foco", "ambar-fondo"],
   ];
   it.each(graficos)("elemento gráfico %s sobre %s llega a 3:1", (frente, fondo) => {
     expect(contraste(token(frente), token(fondo))).toBeGreaterThanOrEqual(3);

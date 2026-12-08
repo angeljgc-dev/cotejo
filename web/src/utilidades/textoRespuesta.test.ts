@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analizarRespuesta, type Bloque } from "./textoRespuesta";
+import { analizarRespuesta, type Bloque, partirCifras } from "./textoRespuesta";
 
 /** Quita las claves para comparar solo la forma del resultado. */
 function forma(bloques: Bloque[]) {
@@ -95,5 +95,46 @@ describe("analizarRespuesta", () => {
   it("un texto vacío o solo de espacios no produce bloques", () => {
     expect(analizarRespuesta("")).toEqual([]);
     expect(analizarRespuesta("  \n\n ")).toEqual([]);
+  });
+});
+
+describe("partirCifras", () => {
+  const cifras = (t: string) =>
+    partirCifras(t)
+      .filter((p) => p.cifra)
+      .map((p) => p.texto);
+
+  it("separa los importes en pesos y en otras monedas", () => {
+    expect(cifras("Se le deben $608,648.00 en 4 facturas.")).toEqual(["$608,648.00"]);
+    expect(cifras("2,784.00 USD equivalen a $51,370.37 MXN.")).toEqual([
+      "2,784.00 USD",
+      "$51,370.37 MXN",
+    ]);
+    expect(cifras("Presupuesto de $300,000.00, sobran $16,249.20")).toEqual([
+      "$300,000.00",
+      "$16,249.20",
+    ]);
+  });
+
+  it("no marca porcentajes, conteos, folios ni cantidades sin moneda", () => {
+    expect(cifras("1.5% mensual, 4 facturas, A-4410, 300 mil, 45 días")).toEqual([]);
+    expect(cifras("año 2026 USD, folio A-4410 USD, $1,2345.00, 1.234,56 EUR")).toEqual([]);
+  });
+
+  it("conserva el signo menos de un importe negativo", () => {
+    expect(cifras("Saldo a favor de −2,784.00 USD y −$1,160.00")).toEqual([
+      "−2,784.00 USD",
+      "−$1,160.00",
+    ]);
+  });
+
+  it("conserva el texto completo al unir las partes", () => {
+    const t = "A Aceros se le deben $608,648.00 en 4 facturas.";
+    expect(
+      partirCifras(t)
+        .map((p) => p.texto)
+        .join(""),
+    ).toBe(t);
+    expect(partirCifras("")).toEqual([]);
   });
 });
