@@ -1,16 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { entrarComo, irA, sinScrollHorizontal, VISTAS } from "./apoyo";
-
-// La semilla de la demo debe traer al menos una propuesta pendiente creada por el capturista,
-// para que quien entra como aprobador tenga algo que decidir.
-async function abrirPropuestaPendiente(page: Page) {
-  await irA(page, "/propuestas?estado=pendiente");
-  await expect(page.locator(".cargando")).toHaveCount(0);
-  const enlace = page.locator("table a[href^='/propuestas/']").first();
-  await expect(enlace, "la demo necesita una propuesta pendiente").toBeVisible();
-  await enlace.click();
-  await expect(page.getByRole("heading", { name: "Facturas incluidas" })).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { abrirPropuestaPendiente, entrarComo, irA, sinScrollHorizontal, VISTAS } from "./apoyo";
 
 test.describe("demo pública", () => {
   test("avisa que los datos son ficticios antes de entrar", async ({ page }) => {

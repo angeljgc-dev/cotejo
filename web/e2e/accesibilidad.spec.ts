@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { entrarComo, irA, VISTAS } from "./apoyo";
+import { abrirPropuestaPendiente, entrarComo, irA, VISTAS } from "./apoyo";
 
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -26,7 +26,8 @@ test("el detalle de propuesta con la barra de decisión cumple WCAG 2.1 AA segú
   page,
 }) => {
   await entrarComo(page, "aprobador");
-  await irA(page, "/propuestas/3");
+  // Por el enlace de la lista, no por id: los ids de la semilla real y del simulado no coinciden.
+  await abrirPropuestaPendiente(page);
   await expect(page.getByRole("button", { name: /Aprobar y registrar/ })).toBeVisible();
   await expect(page.locator(".cargando")).toHaveCount(0);
   const resultado = await new AxeBuilder({ page }).withTags(ETIQUETAS).analyze();

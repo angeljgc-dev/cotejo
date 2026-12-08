@@ -26,6 +26,17 @@ export async function irA(page: Page, ruta: string) {
   }, ruta);
 }
 
+// La semilla de la demo debe traer al menos una propuesta pendiente creada por el capturista,
+// para que quien entra como aprobador tenga algo que decidir.
+export async function abrirPropuestaPendiente(page: Page) {
+  await irA(page, "/propuestas?estado=pendiente");
+  await expect(page.locator(".cargando")).toHaveCount(0);
+  const enlace = page.locator("table a[href^='/propuestas/']").first();
+  await expect(enlace, "la demo necesita una propuesta pendiente").toBeVisible();
+  await enlace.click();
+  await expect(page.getByRole("heading", { name: "Facturas incluidas" })).toBeVisible();
+}
+
 /** Ancho del documento contra el de la ventana: debe caber sin scroll horizontal (F1). */
 export async function sinScrollHorizontal(page: Page) {
   const { ancho, ventana } = await page.evaluate(() => ({
